@@ -165,12 +165,12 @@
     </div>
 
 
-    <!-- Oil Consumption limit calc -->
+    <!-- MIDAS Search -->
     <div class="item">
-      <h3>Oil Consumption Calculator</h3>
-      <input type="number" id="fl-time" placeholder="Engine Operating Time">
-      <button onclick="oilCons()">Submit</button>
-      <p id="cuns-res"></p>
+      <h3>Search MIDAS</h3>
+      <input type="text" id="midas" placeholder="MIDAS">
+      <button onclick="convertMidas()">Submit</button><br><br>
+      <a id="midas-res" style="cursor: pointer"></a>
     </div>
 
     <div class="item">
@@ -298,7 +298,7 @@
       <p class="inline"><strong>Part Number: </strong><p id="comp-pn"></p></p>
       <p class="inline"><strong>Related System: </strong><p id="comp-system"></p></p>
       <p class="inline"><strong>Work Unit Code: </strong><p id="comp-wuc"></p></p>
-      <p class="inline"><strong>TO Reference: </strong><p id="comp-to"></p></p>
+      <p class="inline"><strong>TO Reference: </strong><br><a id="comp-to" style="cursor: pointer"></a></p><br>
       <p class="inline"><strong>Description: </strong><p id="comp-descript"></p></p>
       <strong>Related Components: </strong>
       <div id="comp-related"><br></div>
@@ -359,6 +359,7 @@
       <button onclick="document.getElementById('pnLUwrapper').style.display = 'none'" class="x-button">✕</button>
       <h2 id="pn-name"></h2>
       <h3 id="pn-nsn"></h3>
+      <h3 id="pn-pn"></h3>
 
       <table id="partsTable">
         <tbody id="tableBody"></tbody>
@@ -535,6 +536,9 @@
 
       <h4>Checklists</h4>
       <p>This is not a replacement for TOs. Checklists are organizational aids and do not replace official inspection procedures. This is used to help confirm that each step was accomplished. No tech data is included in these checklists</p>
+
+      <h4>Integrated TO Access</h4>
+      <p>I DO NOT STORE, MODIFY, OR GRANT UNAUTHORIZED ACCESS TO TECHNICAL ORDERS. The TOs displayed on this page through integrated TO access pathways provides an iframe or link directly to ETIMs. This is still locked CAC-Login.</p>
 
       <h4>Pre-filled out forms</h4>
       <p>These forms are filled out IAW 00-20-1 shown below. This is an outdated source and approved for public release. JCNs are fake, but still follow the correct date format.</p>
