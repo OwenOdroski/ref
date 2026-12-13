@@ -494,6 +494,18 @@ option {
   accent-color: var(--accent);
 }
 
+.nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  background-color: white;
+  height: auto;
+  padding: 3px;
+  width: 100%;
+  z-index: 99;
+  display: none
+}
+
 /* Your .option block had a missing colon. Fixing it. */
 .option {
   display: flex;
