@@ -1,7 +1,7 @@
 // Get DB
 let root = '.'
 let register = true
-let version = "5.1.2"
+let version = "6.0.0"
 
 function isIphonePWA() {
   const isIOS = /iphone/i.test(navigator.userAgent);
@@ -160,7 +160,8 @@ function loadNSN(arr) {
       document.getElementById("tableBody").innerHTML = ""
 
       document.getElementById('pn-name').textContent = arr[i].niinData[0].ITEM_NAME
-      document.getElementById('pn-nsn').textContent = arr[i].niinData[0].FSC + "-" + formatNIIN(arr[i].NIIN)
+      document.getElementById('pn-nsn').textContent = "NSN: " + arr[i].niinData[0].FSC + "-" + formatNIIN(arr[i].NIIN)
+      document.getElementById('pn-pn').textContent = "P/N: " + arr[i].PART_NUMBER
 
       addRow(["CAGE CODE", arr[i].CAGE_CODE, "CAGE STATUS", arr[i].CAGE_STATUS])
       addRow(["DAC", arr[i].DAC, "HCC", arr[i].HCC])
@@ -366,6 +367,7 @@ let userNotes
 let DB
 let systems
 let components
+let midas
 let allowContolsUpdate = true
 
 window.addEventListener("load", () => {
@@ -666,6 +668,7 @@ async function loadPage(db, isWebAuthn) {
     panelDesc = data.system.panelData
     systems = data.system.ops
     components = data.system.components
+    midas = data.system.midas
 
     phone = data.local.db.phone
     callsigns = data.local.db.callsign
@@ -919,16 +922,24 @@ function startPanelScreen(hide) {
 
         section.style = 'margin-top: -3px'
 
+        // "↗ " + main.name + " → " + sub.name
+
         wrap.onclick = function() {
           // View info
+          let td = findBook(components[i].ref)
+
           document.getElementById('comp-nomen').textContent = components[i].nomen
           document.getElementById('comp-pn').textContent = components[i].pNum
           document.getElementById('comp-system').textContent = components[i].section
           document.getElementById('comp-wuc').textContent = components[i].wuc
-          document.getElementById('comp-to').textContent = components[i].ref
-          document.getElementById('comp-descript').textContent = components[i].desc
+          if(!td.err) document.getElementById('comp-to').textContent = `${components[i].ref} (${td.main.name} → ${td.sub.name})`
+          if(td.err)document.getElementById('comp-to').textContent = components[i].ref
 
-          document.getElementById('comp-desc').style.display = 'block'
+          document.getElementById('comp-to').onclick = function() {       
+            if(invalid) return alert(invalid)
+
+            openEtims(td.book, td.sub.book, td.sub.dash)
+          }
         }
 
         wrap.appendChild(name)
@@ -1260,6 +1271,8 @@ function startPanelScreen(hide) {
                 data = components[components[index].ref]
               }
 
+              document.getElementById('comp-desc').style.display = "block"
+
               let nomen = document.getElementById('comp-nomen') // From WUC
               let system = document.getElementById('comp-system')
               let WUC = document.getElementById('comp-wuc')
@@ -1268,9 +1281,20 @@ function startPanelScreen(hide) {
               let desc = document.getElementById('comp-descript')
               let related = document.getElementById('comp-related')
 
-              document.getElementById('comp-desc').style.display = 'block'
+              // Find TO link
+              let td = findBook(data.to)
 
-              to.textContent = data.to
+              if(td.err) {
+                to.textContent = data.to
+              } else {
+                to.textContent = `${data.to} (${td.bookName} → ${td.sub.name})`
+
+                to.onclick = function() {
+                  if(td.err) return alert(td.err)
+
+                  openEtims(td.book, td.sub.book, td.sub.dash)
+                }
+              }
               desc.textContent = data.desc
 
               if(!data.desc) {
@@ -1312,24 +1336,40 @@ function startPanelScreen(hide) {
                 let option = document.createElement('details')
                 let summary = document.createElement('summary')
                 let nomen = document.createElement('p')
-                let to = document.createElement('p')
+                let to = document.createElement('a')
                 let wuc = document.createElement('p')
                 let pNum = document.createElement('p')
                 let desc = document.createElement('p')
 
+                to.style.cursor = "pointer"
+
                 let makeLabel = (name, element) => {
                   let strong = document.createElement('strong')
                   strong.textContent = name
+                  strong.style = "cursor: default; color: black"
 
                   element.prepend(document.createElement('br'))
                   element.prepend(strong)
                   element.prepend(document.createElement('br'))
+
+                  strong.style.color = "black";
+                  strong.style.textDecoration = "none";
+                  strong.style.display = "inline-block";
+
                   option.appendChild(element)
+                }
+                
+                let td = findBook(curr.ref)
+
+                to.onclick = function() {
+                  if(td.err) return alert(td.err)
+                  openEtims(td.book, td.sub.book, td.sub.dash)
                 }
 
                 summary.textContent = curr.nomen
                 nomen.textContent = curr.nomen
-                to.textContent = curr.ref
+                if(td.err) to.textContent = curr.ref
+                if(!td.err) to.textContent = `${curr.ref} (${td.bookName} → ${td.sub.name})`
                 wuc.textContent = formatWUC(curr.wuc)
                 pNum.textContent = curr.pNum.toUpperCase()
                 desc.textContent = curr.desc
@@ -1574,12 +1614,80 @@ function closePanelScreen() {
 
 }
 
-function oilCons() {
-  let data = document.getElementById('fl-time')
-  let consumption = 1.5 * JSON.parse(data.value)
+function convertMidas() {
+  let val = document.getElementById('midas').value
 
-  document.getElementById('cuns-res').textContent = 'MAX CONSUMPTION: ~' + Math.floor(consumption * 10) / 10 + ' hpt(s)'
+  // Check if valid MIDAS
+  let td = findBook(val)
+
+  if(td.err) document.getElementById('midas-res').textContent = td.err
+  if(!td.err) document.getElementById('midas-res').textContent = `${td.bookName} → ${td.sub.name}`
+  
+  document.getElementById('midas-res').onclick = function() {
+    openEtims(td.book, td.sub.book, td.sub.dash)
+  }
 }
+
+function openEtims(book, sub, dash) {
+  let base = "https://ecm.cce.af.mil/ETOCONTENT/PUBLICATIONS/"
+  let airframe = "1F-16CG-2-"
+  let combine = `${base}${airframe}${book}JG-${sub}-${dash}-WA-1/${airframe}${book}JG-${sub}-${dash}.PDF`
+
+  openTO(combine)
+}
+
+function findBook(str) {
+  let ret = {
+    book: false,
+    bookName: false,
+    sub: false
+  }
+
+  let split = str.replace(/\s+/g, '').split("-")
+
+  if(split.length != 3) return {err: "(LEN) Invalid MIDAS"}
+  
+  // Follow path
+  let main = midas[split[0]]
+  if(!main) return {err: "(1) Invalid MIDAS" }
+  ret.bookName = main.name
+
+  let sub
+
+  // If only one book under job
+  if(Object.keys(main).length == 1 || split[1] == "00") {
+    sub = {name: main.name, book: "00", dash: "1"}
+
+    ret.book = split[0]
+    ret.sub = sub
+  } else {
+
+    sub = main[split[1]]
+
+    if(!sub) {
+      // Go to the closest lower number
+      let n = Number(split[1]) - 1
+
+      for(let i = 0; i < 10; i++) {
+        if(main[n.toString()] != undefined) {
+          sub = main[n.toString()]
+          break
+        }
+        n -= 1
+      }
+    }
+
+    ret.book = split[0]
+    ret.sub = sub
+  }
+
+  return ret
+}
+
+function openTO(link) {
+  window.open(link, "_blank", "popup=yes,width=1200,height=800");
+}
+
 function openLegal() {
   document.getElementById('legal').style.display = 'block'
 }
